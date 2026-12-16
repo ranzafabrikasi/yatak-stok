@@ -27,8 +27,7 @@ th{background:var(--head);font-size:12px;white-space:normal;min-width:74px}
 .k{margin-top:4px;font-weight:700}
 input.t{width:120px}input[type=date]{width:140px}
 </style>
-<!-- Supabase JS SDK -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 </head>
 <body>
 <h1>Yatak Stok Takibi</h1>
@@ -43,7 +42,7 @@ input.t{width:120px}input[type=date]{width:140px}
 const SUPABASE_URL = "https://mbayywhncsukzcstvufu.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_SFlUaSrSKCOSrfYaBiI6YA_fuQBU9Xt";
 
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const $=id=>document.getElementById(id);
 const VARS=[{id:'a',ad:'90x190',acilis:0},{id:'b',ad:'100x200',acilis:0},{id:'c',ad:'165x85',acilis:0}];
@@ -62,7 +61,7 @@ const yaz=f=>{
     setTimeout(()=>{if($('msg').textContent==='Kaydedildi ✓')say('')},1500);
   }).catch((err)=>{
     console.error(err);
-    say('Kaydedilemedi! Supabase ayarlarını veya internetini kontrol et.');
+    say('Hata: ' + (err.message || JSON.stringify(err)));
   });
 };
 
@@ -192,11 +191,10 @@ async function yukle(){
     ciz();
   }catch(err){
     console.error(err);
-    say('Bağlantı sorunu! SQL kodunu çalıştırdığından ve URL/Key bilgilerinin doğru olduğundan emin ol.');
+    say('Bağlantı Hatası: ' + (err.message || err.details || JSON.stringify(err)));
   }
 }
 
-// Başka biri değişiklik yaptığında sayfayı yenilemeden canlı güncelle
 sb.channel('stok-canli')
   .on('postgres_changes',{event:'*',schema:'public',table:'yatak_ayar'},payload=>{
     if(payload.new?.veri?.list){
