@@ -3,56 +3,112 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Yatak Stok Takibi</title>
+<title>Yatak &amp; Cari Takibi</title>
 <style>
-:root{color-scheme:light;--bg:#f5f4f0;--card:#fff;--fg:#1f2328;--mut:#666c74;--line:#d8d5cd;--head:#ebe8e0;--acc:#1f5f4a;--onacc:#fff;--bad:#b3261e;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#16181a;--card:#202325;--fg:#eceae6;--mut:#9aa0a6;--line:#3a3f43;--head:#2a2e31;--acc:#6fc3a4;--onacc:#10241c;--bad:#ff8a80}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#16181a;--card:#202325;--fg:#eceae6;--mut:#9aa0a6;--line:#3a3f43;--head:#2a2e31;--acc:#6fc3a4;--onacc:#10241c;--bad:#ff8a80}
+:root{color-scheme:light;--bg:#f5f4f0;--card:#fff;--fg:#1f2328;--mut:#666c74;--line:#d8d5cd;--head:#ebe8e0;--acc:#1f5f4a;--onacc:#fff;--bad:#b3261e;--pos:#137333;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#16181a;--card:#202325;--fg:#eceae6;--mut:#9aa0a6;--line:#3a3f43;--head:#2a2e31;--acc:#6fc3a4;--onacc:#10241c;--bad:#ff8a80;--pos:#81c995}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#16181a;--card:#202325;--fg:#eceae6;--mut:#9aa0a6;--line:#3a3f43;--head:#2a2e31;--acc:#6fc3a4;--onacc:#10241c;--bad:#ff8a80;--pos:#81c995}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.35 system-ui,sans-serif;padding:12px}
 h1{font-size:20px;margin:4px 0 10px}
-.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-input,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px;min-width:0}
+h2{font-size:18px;margin:4px 0 10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.tab{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 14px;cursor:pointer;font-weight:600;color:var(--fg)}
+.tab.active{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
+.tab.add{border-style:dashed;color:var(--acc)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+input,button,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px;min-width:0}
 button{cursor:pointer}button.p{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:600}
+button.del{color:var(--bad);border-color:var(--bad);background:transparent}
 button:disabled{opacity:.5}
 #msg{color:var(--bad);min-height:20px;margin:6px 0;font-weight:500}
 #msg.ok{color:var(--acc)}
 .wrap{overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:8px}
-table{border-collapse:collapse;white-space:nowrap}
+table{border-collapse:collapse;white-space:nowrap;width:100%}
 th,td{border:1px solid var(--line);padding:6px;text-align:center;vertical-align:middle}
 th{background:var(--head);font-size:12px;white-space:normal;min-width:74px}
-.n{font-weight:700;font-size:16px}.neg{color:var(--bad)}
+.n{font-weight:700;font-size:16px}.neg{color:var(--bad)}.pos{color:var(--pos)}
 .g{display:grid;grid-template-columns:auto 56px;gap:3px;align-items:center;text-align:right;font-size:12px;color:var(--mut)}
 .g input,th input{width:56px;color:var(--fg)}
 .k{margin-top:4px;font-weight:700}
 input.t{width:120px}input[type=date]{width:140px}
+input.desc{width:280px;max-width:100%}
+input.amt{width:110px;text-align:right}
+.ozet{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.kart{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;min-width:150px}
+.kart .lbl{font-size:12px;color:var(--mut);margin-bottom:2px}
+.kart .val{font-size:18px;font-weight:700}
+.hide{display:none!important}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 </head>
 <body>
-<h1>Yatak Stok Takibi</h1>
-<div class="bar">
-<button class="p" id="yeni" disabled>+ Yeni satır</button>
-<input id="olcu" placeholder="Özel ölçü (ör. 120x200)"><button id="ekle" disabled>+ Ölçü sütunu</button>
+
+<div class="tabs" id="tabBar">
+  <button class="tab active" data-tab="yatak">Yatak Takibi</button>
+  <button class="tab add" id="cariEkleBtn">+ Cari Ekle</button>
 </div>
+
 <div id="msg">Supabase bağlantısı kuruluyor…</div>
-<div class="wrap"><table><thead id="bas"></thead><tbody id="govde"></tbody></table></div>
+
+<!-- YATAK TAKİBİ GÖRÜNÜMÜ -->
+<section id="view-yatak">
+  <h1>Yatak Stok Takibi</h1>
+  <div class="bar">
+    <button class="p" id="yeni" disabled>+ Yeni satır</button>
+    <input id="olcu" placeholder="Özel ölçü (ör. 120x200)"><button id="ekle" disabled>+ Ölçü sütunu</button>
+  </div>
+  <div class="wrap"><table><thead id="bas"></thead><tbody id="govde"></tbody></table></div>
+</section>
+
+<!-- CARİ HESAP GÖRÜNÜMÜ -->
+<section id="view-cari" class="hide">
+  <h2>
+    <span id="cariBaslik">Cari Hesap</span>
+    <button class="del" id="cariSilBtn" style="font-size:12px;padding:4px 8px">Bu cariyi sil</button>
+  </h2>
+  <div class="ozet">
+    <div class="kart"><div class="lbl">Alınan Malzeme / Borç</div><div class="val neg" id="ozAlinan">0 ₺</div></div>
+    <div class="kart"><div class="lbl">Verilen / Ödenen</div><div class="val pos" id="ozVerilen">0 ₺</div></div>
+    <div class="kart"><div class="lbl">Güncel Bakiye (Kalan)</div><div class="val" id="ozBakiye">0 ₺</div></div>
+  </div>
+  <div class="bar">
+    <button class="p" id="cariYeniBtn">+ Yeni hareket</button>
+  </div>
+  <div class="wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:150px">Tarih</th>
+          <th style="width:160px">İşlem Türü</th>
+          <th>Ürün / Malzeme / Açıklama</th>
+          <th style="width:130px">Fiyat (₺)</th>
+          <th style="width:90px"></th>
+        </tr>
+      </thead>
+      <tbody id="cariGovde"></tbody>
+    </table>
+  </div>
+</section>
 
 <script>
 const SUPABASE_URL = "https://mbayywhncsukzcstvufu.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_SFlUaSrSKCOSrfYaBiI6YA_fuQBU9Xt";
-
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const $=id=>document.getElementById(id);
 const VARS=[{id:'a',ad:'90x190',acilis:0},{id:'b',ad:'100x200',acilis:0},{id:'c',ad:'165x85',acilis:0}];
 const TUR=[['g','Giden',-1],['f','Fazla',-1],['d','Geri gelen',1],['y','Yatakçıdan',1]];
+
 let olculer=VARS,satirlar=[],sil=null,sekil='',kuyruk=Promise.resolve();
+let cariler=[],hareketler=[],aktifTab='yatak',cariSilOnay=null;
 
 const say=(t,ok=false)=>{const m=$('msg');m.textContent=t;m.className=ok?'ok':''};
 const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e};
 const yeniId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const sayi=v=>Math.max(0,Math.floor(+v||0));
+const para=v=>Number(v||0).toLocaleString('tr-TR',{minimumFractionDigits:0,maximumFractionDigits:2})+' ₺';
+const bugun=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 
 const yaz=f=>{
   say('Kaydediliyor...',true);
@@ -65,6 +121,160 @@ const yaz=f=>{
   });
 };
 
+// ===== SEKME (TAB) YÖNETİMİ =====
+function sekmeleriCiz(){
+  const bar=$('tabBar');
+  const yBtn=el('button','Yatak Takibi','tab'+(aktifTab==='yatak'?' active':''));
+  yBtn.onclick=()=>{aktifTab='yatak';gorunumGuncelle()};
+  const cBtns=cariler.map(c=>{
+    const b=el('button',c.ad,'tab'+(aktifTab===c.id?' active':''));
+    b.onclick=()=>{aktifTab=c.id;cariSilOnay=null;gorunumGuncelle()};
+    return b;
+  });
+  const ekleBtn=$('cariEkleBtn');
+  bar.replaceChildren(yBtn,...cBtns,ekleBtn);
+}
+
+function gorunumGuncelle(){
+  sekmeleriCiz();
+  if(aktifTab==='yatak'){
+    $('view-yatak').classList.remove('hide');
+    $('view-cari').classList.add('hide');
+  }else{
+    $('view-yatak').classList.add('hide');
+    $('view-cari').classList.remove('hide');
+    cariCiz();
+  }
+}
+
+$('cariEkleBtn').onclick=()=>{
+  const ad=prompt('Cari adını yaz (ör. Ahmet Süngerci):');
+  if(!ad||!ad.trim())return;
+  const yeni={id:yeniId(),ad:ad.trim(),sira:Date.now()};
+  cariler.push(yeni);
+  aktifTab=yeni.id;
+  gorunumGuncelle();
+  yaz(async()=>{
+    const {error}=await sb.from('cari_list').upsert(yeni);
+    if(error)throw error;
+  });
+};
+
+$('cariSilBtn').onclick=()=>{
+  const c=cariler.find(x=>x.id===aktifTab);
+  if(!c)return;
+  if(!confirm(`"${c.ad}" carisini ve içindeki tüm kayıtları silmek istediğine emin misin?`))return;
+  const silId=c.id;
+  cariler=cariler.filter(x=>x.id!==silId);
+  hareketler=hareketler.filter(h=>h.cari_id!==silId);
+  aktifTab='yatak';
+  gorunumGuncelle();
+  yaz(async()=>{
+    await sb.from('cari_hareket').delete().eq('cari_id',silId);
+    const {error}=await sb.from('cari_list').delete().eq('id',silId);
+    if(error)throw error;
+  });
+};
+
+// ===== CARİ HAREKETLERİ =====
+function cariSirala(list){
+  return list.sort((a,b)=>(a.tarih||'').localeCompare(b.tarih||'')||(a.t||0)-(b.t||0));
+}
+
+function cariKaydet(h){
+  const {id,cari_id,...v}=h;
+  yaz(async()=>{
+    const {error}=await sb.from('cari_hareket').upsert({id,cari_id,veri:v});
+    if(error)throw error;
+  });
+}
+
+function cariOzetGuncelle(){
+  const liste=hareketler.filter(h=>h.cari_id===aktifTab);
+  let alinan=0,verilen=0;
+  liste.forEach(h=>{
+    const tutar=Number(h.fiyat)||0;
+    if(h.tur==='verilen') verilen+=tutar;
+    else alinan+=tutar;
+  });
+  const bakiye=alinan-verilen;
+  $('ozAlinan').textContent=para(alinan);
+  $('ozVerilen').textContent=para(verilen);
+  const bEl=$('ozBakiye');
+  bEl.textContent=para(bakiye);
+  bEl.className='val '+(bakiye>0?'neg':bakiye<0?'pos':'');
+}
+
+function cariCiz(){
+  const c=cariler.find(x=>x.id===aktifTab);
+  if(!c)return;
+  $('cariBaslik').textContent=c.ad;
+  const liste=cariSirala(hareketler.filter(h=>h.cari_id===aktifTab));
+  const tbody=$('cariGovde');
+  if(!liste.length){
+    const tr=el('tr'),td=el('td','Henüz hareket yok. "+ Yeni hareket"e basarak tarih, ürün ve fiyat ekleyebilirsin.');
+    td.colSpan=5;td.style.color='var(--mut)';td.style.padding='16px';
+    tr.append(td);tbody.replaceChildren(tr);
+    cariOzetGuncelle();
+    return;
+  }
+  tbody.replaceChildren(...liste.map(h=>{
+    const tr=el('tr');
+
+    const tdT=el('td');
+    const iT=el('input');iT.type='date';iT.value=h.tarih||'';
+    iT.onchange=()=>{h.tarih=iT.value;cariKaydet(h);cariCiz()};
+    tdT.append(iT);
+
+    const tdTur=el('td');
+    const sel=el('select');
+    [['alinan','Malzeme Alındı (-)'],['verilen','Verilen / Ödeme (+)']].forEach(([v,lbl])=>{
+      const o=el('option',lbl);o.value=v;if((h.tur||'alinan')===v)o.selected=true;sel.append(o);
+    });
+    sel.onchange=()=>{h.tur=sel.value;cariKaydet(h);cariOzetGuncelle()};
+    tdTur.append(sel);
+
+    const tdAc=el('td');
+    const iAc=el('input',undefined,'desc');iAc.type='text';iAc.placeholder='Ürün / malzeme adı, adet vb.';
+    iAc.value=h.aciklama||'';
+    iAc.onchange=()=>{h.aciklama=iAc.value;cariKaydet(h)};
+    tdAc.append(iAc);
+
+    const tdF=el('td');
+    const iF=el('input',undefined,'amt');iF.type='number';iF.step='0.01';iF.min='0';iF.inputMode='decimal';
+    iF.placeholder='0';iF.value=h.fiyat??'';
+    iF.onchange=()=>{h.fiyat=parseFloat(iF.value)||0;cariKaydet(h);cariOzetGuncelle()};
+    tdF.append(iF);
+
+    const tdSil=el('td');
+    const bSil=el('button',cariSilOnay===h.id?'Emin misin?':'Sil');
+    bSil.onclick=()=>{
+      if(cariSilOnay!==h.id){cariSilOnay=h.id;cariCiz();return}
+      cariSilOnay=null;
+      hareketler=hareketler.filter(x=>x.id!==h.id);
+      yaz(async()=>{
+        const {error}=await sb.from('cari_hareket').delete().eq('id',h.id);
+        if(error)throw error;
+      });
+      cariCiz();
+    };
+    tdSil.append(bSil);
+
+    tr.append(tdT,tdTur,tdAc,tdF,tdSil);
+    return tr;
+  }));
+  cariOzetGuncelle();
+}
+
+$('cariYeniBtn').onclick=()=>{
+  if(aktifTab==='yatak')return;
+  const h={id:yeniId(),cari_id:aktifTab,tarih:bugun(),tur:'alinan',aciklama:'',fiyat:0,t:Date.now()};
+  hareketler.push(h);
+  cariKaydet(h);
+  cariCiz();
+};
+
+// ===== YATAK STOK TAKİBİ (MEVCUT SİSTEM) =====
 const satirKaydet=r=>{
   const {id,...v}=r;
   yaz(async()=>{
@@ -72,7 +282,6 @@ const satirKaydet=r=>{
     if(error)throw error;
   });
 };
-
 const olcuKaydet=()=>{
   const list=olculer.map(o=>({...o}));
   yaz(async()=>{
@@ -80,7 +289,6 @@ const olcuKaydet=()=>{
     if(error)throw error;
   });
 };
-
 const sirala=()=>satirlar.sort((a,b)=>a.tarih.localeCompare(b.tarih)||a.t-b.t);
 
 function hesapla(){
@@ -91,19 +299,16 @@ function hesapla(){
     return {top,kalan:{...kalan},depo:olculer.reduce((a,o)=>a+kalan[o.id],0)};
   });
 }
-
 function giris(tip,deger,anahtar,degisti,cls){
   const i=el('input',undefined,cls);i.type=tip;i.dataset.k=anahtar;i.value=deger;
   if(tip==='number'){i.min=0;i.inputMode='numeric'}
   i.onchange=()=>degisti(i.value);return i;
 }
-
 function onayli(anahtar,etiket,is){
   const b=el('button',sil===anahtar?'Emin misin?':etiket);
   b.onclick=()=>{if(sil!==anahtar){sil=anahtar;ciz(true);return}sil=null;is()};
   return b;
 }
-
 function ciz(zorla){
   const s=JSON.stringify([olculer.map(o=>[o.id,o.ad]),satirlar.map(r=>r.id)]);
   if(!zorla&&s===sekil)return guncelle();
@@ -144,7 +349,6 @@ function ciz(zorla){
   guncelle();
   if(odak)document.querySelector('[data-k="'+odak+'"]')?.focus();
 }
-
 function guncelle(){
   const bul=k=>document.querySelector('[data-s="'+k+'"]');
   const koy=(k,v)=>{const i=document.querySelector('[data-k="'+k+'"]');if(i&&i!==document.activeElement)i.value=v};
@@ -159,13 +363,10 @@ function guncelle(){
   });
   olculer.forEach(o=>koy('ac'+o.id,o.acilis));
 }
-
 $('yeni').onclick=()=>{
-  const d=new Date(),tarih=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
-  const r={id:yeniId(),tarih,ekip:'',bolge:'',t:Date.now(),h:{}};
+  const r={id:yeniId(),tarih:bugun(),ekip:'',bolge:'',t:Date.now(),h:{}};
   satirlar.push(r);sirala();satirKaydet(r);ciz();
 };
-
 $('ekle').onclick=()=>{
   const ad=$('olcu').value.trim();
   if(!ad)return say('Ölçüyü yaz.');
@@ -173,21 +374,29 @@ $('ekle').onclick=()=>{
   olculer=[...olculer,{id:yeniId(),ad,acilis:0}];$('olcu').value='';olcuKaydet();ciz();
 };
 
+// ===== VERİLERİ YÜKLE =====
 async function yukle(){
   try{
-    const [ayarRes, satirRes] = await Promise.all([
+    const [ayarRes, satirRes, cariRes, harRes] = await Promise.all([
       sb.from('yatak_ayar').select('*').eq('id','olcu').maybeSingle(),
-      sb.from('yatak_satir').select('*')
+      sb.from('yatak_satir').select('*'),
+      sb.from('cari_list').select('*').order('sira',{ascending:true}),
+      sb.from('cari_hareket').select('*')
     ]);
     if(ayarRes.error) throw ayarRes.error;
     if(satirRes.error) throw satirRes.error;
+    if(cariRes.error) throw cariRes.error;
+    if(harRes.error) throw harRes.error;
 
     if(ayarRes.data?.veri?.list) olculer=ayarRes.data.veri.list.map(o=>({...o}));
     satirlar=(satirRes.data||[]).map(d=>({...d.veri,id:d.id}));
     sirala();
+    cariler=cariRes.data||[];
+    hareketler=(harRes.data||[]).map(d=>({...d.veri,id:d.id,cari_id:d.cari_id}));
 
     $('yeni').disabled=$('ekle').disabled=false;
     say('');
+    sekmeleriCiz();
     ciz();
   }catch(err){
     console.error(err);
@@ -195,23 +404,40 @@ async function yukle(){
   }
 }
 
-sb.channel('stok-canli')
+// ===== CANLI SENKRONİZASYON =====
+sb.channel('stok-ve-cari-canli')
   .on('postgres_changes',{event:'*',schema:'public',table:'yatak_ayar'},payload=>{
-    if(payload.new?.veri?.list){
-      olculer=payload.new.veri.list.map(o=>({...o}));
-      ciz();
-    }
+    if(payload.new?.veri?.list){olculer=payload.new.veri.list.map(o=>({...o}));ciz();}
   })
   .on('postgres_changes',{event:'*',schema:'public',table:'yatak_satir'},payload=>{
-    if(payload.eventType==='DELETE'){
-      satirlar=satirlar.filter(x=>x.id!==payload.old.id);
-    }else if(payload.new){
+    if(payload.eventType==='DELETE'){satirlar=satirlar.filter(x=>x.id!==payload.old.id);}
+    else if(payload.new){
       const yeni={...payload.new.veri,id:payload.new.id};
       const idx=satirlar.findIndex(x=>x.id===yeni.id);
       if(idx>-1) satirlar[idx]=yeni; else satirlar.push(yeni);
       sirala();
     }
     ciz();
+  })
+  .on('postgres_changes',{event:'*',schema:'public',table:'cari_list'},payload=>{
+    if(payload.eventType==='DELETE'){
+      cariler=cariler.filter(x=>x.id!==payload.old.id);
+      if(aktifTab===payload.old.id) aktifTab='yatak';
+    }else if(payload.new){
+      const idx=cariler.findIndex(x=>x.id===payload.new.id);
+      if(idx>-1) cariler[idx]=payload.new; else cariler.push(payload.new);
+      cariler.sort((a,b)=>(a.sira||0)-(b.sira||0));
+    }
+    gorunumGuncelle();
+  })
+  .on('postgres_changes',{event:'*',schema:'public',table:'cari_hareket'},payload=>{
+    if(payload.eventType==='DELETE'){hareketler=hareketler.filter(x=>x.id!==payload.old.id);}
+    else if(payload.new){
+      const yeni={...payload.new.veri,id:payload.new.id,cari_id:payload.new.cari_id};
+      const idx=hareketler.findIndex(x=>x.id===yeni.id);
+      if(idx>-1) hareketler[idx]=yeni; else hareketler.push(yeni);
+    }
+    if(aktifTab!=='yatak') cariCiz();
   })
   .subscribe();
 
