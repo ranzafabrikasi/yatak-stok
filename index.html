@@ -35,7 +35,7 @@ input.t{width:120px}input[type=date]{width:140px}
 input.desc{width:280px;max-width:100%}
 input.amt{width:110px;text-align:right}
 .ozet{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
-.kart{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;min-width:150px}
+.kart{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;min-width:170px}
 .kart .lbl{font-size:12px;color:var(--mut);margin-bottom:2px}
 .kart .val{font-size:18px;font-weight:700}
 .hide{display:none!important}
@@ -68,19 +68,22 @@ input.amt{width:110px;text-align:right}
     <button class="del" id="cariSilBtn" style="font-size:12px;padding:4px 8px">Bu cariyi sil</button>
   </h2>
   <div class="ozet">
-    <div class="kart"><div class="lbl">Alınan Malzeme / Borç</div><div class="val neg" id="ozAlinan">0 ₺</div></div>
-    <div class="kart"><div class="lbl">Verilen / Ödenen</div><div class="val pos" id="ozVerilen">0 ₺</div></div>
-    <div class="kart"><div class="lbl">Güncel Bakiye (Kalan)</div><div class="val" id="ozBakiye">0 ₺</div></div>
+    <div class="kart"><div class="lbl">Alınan Malzeme (Borcumuz)</div><div class="val neg" id="ozAlinan">0 ₺</div></div>
+    <div class="kart"><div class="lbl">Verilen Malzeme (Alacağımız)</div><div class="val pos" id="ozVerilenMal">0 ₺</div></div>
+    <div class="kart"><div class="lbl">Yapılan / Alınan Ödemeler</div><div class="val" id="ozOdeme">0 ₺</div></div>
+    <div class="kart"><div class="lbl" id="ozBakiyeLbl">Net Durum</div><div class="val" id="ozBakiye">0 ₺</div></div>
   </div>
   <div class="bar">
-    <button class="p" id="cariYeniBtn">+ Yeni hareket</button>
+    <button class="p" id="cariYeniAlBtn">+ Malzeme Aldık (Borç)</button>
+    <button class="p" id="cariYeniVerBtn" style="background:var(--pos);border-color:var(--pos)">+ Malzeme Verdik (Alacak)</button>
+    <button id="cariYeniOdeBtn">+ Ödeme Gir</button>
   </div>
   <div class="wrap">
     <table>
       <thead>
         <tr>
           <th style="width:150px">Tarih</th>
-          <th style="width:160px">İşlem Türü</th>
+          <th style="width:220px">İşlem Türü</th>
           <th>Ürün / Malzeme / Açıklama</th>
           <th style="width:130px">Fiyat (₺)</th>
           <th style="width:90px"></th>
@@ -99,6 +102,13 @@ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $=id=>document.getElementById(id);
 const VARS=[{id:'a',ad:'90x190',acilis:0},{id:'b',ad:'100x200',acilis:0},{id:'c',ad:'165x85',acilis:0}];
 const TUR=[['g','Giden',-1],['f','Fazla',-1],['d','Geri gelen',1],['y','Yatakçıdan',1]];
+
+const CARI_TURLER=[
+  ['alinan','Biz Malzeme Aldık (Borç)'],
+  ['odeme_cikis','Biz Ödeme Yaptık (Borçtan Düş)'],
+  ['verilen_mal','Biz Malzeme Verdik (Alacak)'],
+  ['odeme_giris','Ödeme Aldık (Alacaktan Düş)']
+];
 
 let olculer=VARS,satirlar=[],sil=null,sekil='',kuyruk=Promise.resolve();
 let cariler=[],hareketler=[],aktifTab='yatak',cariSilOnay=null;
@@ -148,7 +158,7 @@ function gorunumGuncelle(){
 }
 
 $('cariEkleBtn').onclick=()=>{
-  const ad=prompt('Cari adını yaz (ör. Ahmet Süngerci):');
+  const ad=prompt('Cari adını yaz (ör. Ahmet Süngerci veya Mehmet Müşteri):');
   if(!ad||!ad.trim())return;
   const yeni={id:yeniId(),ad:ad.trim(),sira:Date.now()};
   cariler.push(yeni);
@@ -191,19 +201,51 @@ function cariKaydet(h){
 
 function cariOzetGuncelle(){
   const liste=hareketler.filter(h=>h.cari_id===aktifTab);
-  let alinan=0,verilen=0;
+  let alinanMal=0, verilenMal=0, odemeCikis=0, odemeGiris=0;
   liste.forEach(h=>{
     const tutar=Number(h.fiyat)||0;
-    if(h.tur==='verilen') verilen+=tutar;
-    else alinan+=tutar;
+    const tur=h.tur||'alinan';
+    if(tur==='verilen_mal') verilenMal+=tutar;
+    else if(tur==='odeme_cikis'||tur==='verilen') odemeCikis+=tutar;
+    else if(tur==='odeme_giris') odemeGiris+=tutar;
+    else alinanMal+=tutar;
   });
-  const bakiye=alinan-verilen;
-  $('ozAlinan').textContent=para(alinan);
-  $('ozVerilen').textContent=para(verilen);
+
+  // Pozitif ise bizim borcumuz, negatif ise bizim alacağımız
+  const net=(alinanMal-odemeCikis)-(verilenMal-odemeGiris);
+
+  $('ozAlinan').textContent=para(alinanMal);
+  $('ozVerilenMal').textContent=para(verilenMal);
+  $('ozOdeme').textContent=para(odemeCikis+odemeGiris);
+
+  const lbl=$('ozBakiyeLbl');
   const bEl=$('ozBakiye');
-  bEl.textContent=para(bakiye);
-  bEl.className='val '+(bakiye>0?'neg':bakiye<0?'pos':'');
+  if(net>0){
+    lbl.textContent='Net Borcumuz';
+    bEl.textContent=para(net);
+    bEl.className='val neg';
+  }else if(net<0){
+    lbl.textContent='Net Alacağımız';
+    bEl.textContent=para(Math.abs(net));
+    bEl.className='val pos';
+  }else{
+    lbl.textContent='Net Durum';
+    bEl.textContent='0 ₺ (Kapalı)';
+    bEl.className='val';
+  }
 }
+
+function cariHareketEkle(tur){
+  if(aktifTab==='yatak')return;
+  const h={id:yeniId(),cari_id:aktifTab,tarih:bugun(),tur,aciklama:'',fiyat:0,t:Date.now()};
+  hareketler.push(h);
+  cariKaydet(h);
+  cariCiz();
+}
+
+$('cariYeniAlBtn').onclick=()=>cariHareketEkle('alinan');
+$('cariYeniVerBtn').onclick=()=>cariHareketEkle('verilen_mal');
+$('cariYeniOdeBtn').onclick=()=>cariHareketEkle('odeme_cikis');
 
 function cariCiz(){
   const c=cariler.find(x=>x.id===aktifTab);
@@ -212,7 +254,7 @@ function cariCiz(){
   const liste=cariSirala(hareketler.filter(h=>h.cari_id===aktifTab));
   const tbody=$('cariGovde');
   if(!liste.length){
-    const tr=el('tr'),td=el('td','Henüz hareket yok. "+ Yeni hareket"e basarak tarih, ürün ve fiyat ekleyebilirsin.');
+    const tr=el('tr'),td=el('td','Henüz hareket yok. Yukarıdaki butonlardan işlem ekleyebilirsin.');
     td.colSpan=5;td.style.color='var(--mut)';td.style.padding='16px';
     tr.append(td);tbody.replaceChildren(tr);
     cariOzetGuncelle();
@@ -228,8 +270,9 @@ function cariCiz(){
 
     const tdTur=el('td');
     const sel=el('select');
-    [['alinan','Malzeme Alındı (-)'],['verilen','Verilen / Ödeme (+)']].forEach(([v,lbl])=>{
-      const o=el('option',lbl);o.value=v;if((h.tur||'alinan')===v)o.selected=true;sel.append(o);
+    const mevcutTur=h.tur==='verilen'?'odeme_cikis':(h.tur||'alinan');
+    CARI_TURLER.forEach(([v,lbl])=>{
+      const o=el('option',lbl);o.value=v;if(mevcutTur===v)o.selected=true;sel.append(o);
     });
     sel.onchange=()=>{h.tur=sel.value;cariKaydet(h);cariOzetGuncelle()};
     tdTur.append(sel);
@@ -266,15 +309,7 @@ function cariCiz(){
   cariOzetGuncelle();
 }
 
-$('cariYeniBtn').onclick=()=>{
-  if(aktifTab==='yatak')return;
-  const h={id:yeniId(),cari_id:aktifTab,tarih:bugun(),tur:'alinan',aciklama:'',fiyat:0,t:Date.now()};
-  hareketler.push(h);
-  cariKaydet(h);
-  cariCiz();
-};
-
-// ===== YATAK STOK TAKİBİ (MEVCUT SİSTEM) =====
+// ===== YATAK STOK TAKİBİ =====
 const satirKaydet=r=>{
   const {id,...v}=r;
   yaz(async()=>{
