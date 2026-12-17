@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Yatak &amp; Cari Takibi</title>
 <style>
-:root{color-scheme:light;--bg:#f5f4f0;--card:#fff;--fg:#1f2328;--mut:#666c74;--line:#d8d5cd;--head:#ebe8e0;--acc:#1f5f4a;--onacc:#fff;--bad:#b3261e;--pos:#137333;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#16181a;--card:#202325;--fg:#eceae6;--mut:#9aa0a6;--line:#3a3f43;--head:#2a2e31;--acc:#6fc3a4;--onacc:#10241c;--bad:#ff8a80;--pos:#81c995}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#16181a;--card:#202325;--fg:#eceae6;--mut:#9aa0a6;--line:#3a3f43;--head:#2a2e31;--acc:#6fc3a4;--onacc:#10241c;--bad:#ff8a80;--pos:#81c995}
+:root{color-scheme:light;--bg:#f5f4f0;--card:#fff;--fg:#1f2328;--mut:#666c74;--line:#d8d5cd;--head:#ebe8e0;--acc:#1f5f4a;--onacc:#fff;--bad:#b3261e;--pos:#137333;--info:#1a5fb4;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#16181a;--card:#202325;--fg:#eceae6;--mut:#9aa0a6;--line:#3a3f43;--head:#2a2e31;--acc:#6fc3a4;--onacc:#10241c;--bad:#ff8a80;--pos:#81c995;--info:#8ab4f8}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#16181a;--card:#202325;--fg:#eceae6;--mut:#9aa0a6;--line:#3a3f43;--head:#2a2e31;--acc:#6fc3a4;--onacc:#10241c;--bad:#ff8a80;--pos:#81c995;--info:#8ab4f8}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.35 system-ui,sans-serif;padding:12px}
 h1{font-size:20px;margin:4px 0 10px}
@@ -27,17 +27,18 @@ button:disabled{opacity:.5}
 table{border-collapse:collapse;white-space:nowrap;width:100%}
 th,td{border:1px solid var(--line);padding:6px;text-align:center;vertical-align:middle}
 th{background:var(--head);font-size:12px;white-space:normal;min-width:74px}
-.n{font-weight:700;font-size:16px}.neg{color:var(--bad)}.pos{color:var(--pos)}
+.n{font-weight:700;font-size:16px}.neg{color:var(--bad)}.pos{color:var(--pos)}.info{color:var(--info)}
 .g{display:grid;grid-template-columns:auto 56px;gap:3px;align-items:center;text-align:right;font-size:12px;color:var(--mut)}
 .g input,th input{width:56px;color:var(--fg)}
 .k{margin-top:4px;font-weight:700}
 input.t{width:120px}input[type=date]{width:140px}
-input.desc{width:280px;max-width:100%}
-input.amt{width:110px;text-align:right}
+input.desc{width:220px;max-width:100%}
+input.qty{width:76px;text-align:right}
+input.amt{width:105px;text-align:right}
 .ozet{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
-.kart{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;min-width:170px}
+.kart{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;min-width:155px}
 .kart .lbl{font-size:12px;color:var(--mut);margin-bottom:2px}
-.kart .val{font-size:18px;font-weight:700}
+.kart .val{font-size:17px;font-weight:700}
 .hide{display:none!important}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -69,24 +70,30 @@ input.amt{width:110px;text-align:right}
   </h2>
   <div class="ozet">
     <div class="kart"><div class="lbl">Alınan Malzeme (Borcumuz)</div><div class="val neg" id="ozAlinan">0 ₺</div></div>
-    <div class="kart"><div class="lbl">Verilen Malzeme (Alacağımız)</div><div class="val pos" id="ozVerilenMal">0 ₺</div></div>
+    <div class="kart"><div class="lbl">Verilen Mal / Hizmet (Alacak)</div><div class="val pos" id="ozVerilenMal">0 ₺</div></div>
+    <div class="kart"><div class="lbl">Toplam Paletli Kesim</div><div class="val info" id="ozPalet">0 palet</div></div>
+    <div class="kart"><div class="lbl">Toplam Bantlama</div><div class="val info" id="ozBant">0 metre</div></div>
     <div class="kart"><div class="lbl">Yapılan / Alınan Ödemeler</div><div class="val" id="ozOdeme">0 ₺</div></div>
     <div class="kart"><div class="lbl" id="ozBakiyeLbl">Net Durum</div><div class="val" id="ozBakiye">0 ₺</div></div>
   </div>
   <div class="bar">
     <button class="p" id="cariYeniAlBtn">+ Malzeme Aldık (Borç)</button>
     <button class="p" id="cariYeniVerBtn" style="background:var(--pos);border-color:var(--pos)">+ Malzeme Verdik (Alacak)</button>
+    <button class="p" id="cariYeniPaletBtn" style="background:var(--info);border-color:var(--info)">+ Paletli Kesim</button>
+    <button class="p" id="cariYeniBantBtn" style="background:var(--info);border-color:var(--info)">+ Bantlama (m)</button>
     <button id="cariYeniOdeBtn">+ Ödeme Gir</button>
   </div>
   <div class="wrap">
     <table>
       <thead>
         <tr>
-          <th style="width:150px">Tarih</th>
-          <th style="width:220px">İşlem Türü</th>
+          <th style="width:140px">Tarih</th>
+          <th style="width:210px">İşlem Türü</th>
           <th>Ürün / Malzeme / Açıklama</th>
-          <th style="width:130px">Fiyat (₺)</th>
-          <th style="width:90px"></th>
+          <th style="width:140px">Miktar &amp; Birim</th>
+          <th style="width:115px">Birim Fiyat (₺)</th>
+          <th style="width:120px">Toplam (₺)</th>
+          <th style="width:75px"></th>
         </tr>
       </thead>
       <tbody id="cariGovde"></tbody>
@@ -107,6 +114,8 @@ const CARI_TURLER=[
   ['alinan','Biz Malzeme Aldık (Borç)'],
   ['odeme_cikis','Biz Ödeme Yaptık (Borçtan Düş)'],
   ['verilen_mal','Biz Malzeme Verdik (Alacak)'],
+  ['palet_kesim','Paletli Kesim (Alacak)'],
+  ['bantlama','Bantlama / Metre (Alacak)'],
   ['odeme_giris','Ödeme Aldık (Alacaktan Düş)']
 ];
 
@@ -117,7 +126,8 @@ const say=(t,ok=false)=>{const m=$('msg');m.textContent=t;m.className=ok?'ok':''
 const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e};
 const yeniId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const sayi=v=>Math.max(0,Math.floor(+v||0));
-const para=v=>Number(v||0).toLocaleString('tr-TR',{minimumFractionDigits:0,maximumFractionDigits:2})+' ₺';
+const numFmt=v=>Number(v||0).toLocaleString('tr-TR',{minimumFractionDigits:0,maximumFractionDigits:2});
+const para=v=>numFmt(v)+' ₺';
 const bugun=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 
 const yaz=f=>{
@@ -199,23 +209,47 @@ function cariKaydet(h){
   });
 }
 
+function hareketTutar(h){
+  if(h.miktar!==undefined && h.birimFiyat!==undefined){
+    const m=Number(h.miktar)||0, bf=Number(h.birimFiyat)||0;
+    if(m>0 && bf>0) return m*bf;
+  }
+  return Number(h.fiyat)||0;
+}
+
 function cariOzetGuncelle(){
   const liste=hareketler.filter(h=>h.cari_id===aktifTab);
   let alinanMal=0, verilenMal=0, odemeCikis=0, odemeGiris=0;
+  let topPalet=0, topBant=0;
+
   liste.forEach(h=>{
-    const tutar=Number(h.fiyat)||0;
+    const tutar=hareketTutar(h);
     const tur=h.tur||'alinan';
-    if(tur==='verilen_mal') verilenMal+=tutar;
-    else if(tur==='odeme_cikis'||tur==='verilen') odemeCikis+=tutar;
-    else if(tur==='odeme_giris') odemeGiris+=tutar;
-    else alinanMal+=tutar;
+    const miktar=Number(h.miktar)||0;
+
+    if(tur==='palet_kesim'){
+      verilenMal+=tutar;
+      topPalet+=miktar;
+    }else if(tur==='bantlama'){
+      verilenMal+=tutar;
+      topBant+=miktar;
+    }else if(tur==='verilen_mal'){
+      verilenMal+=tutar;
+    }else if(tur==='odeme_cikis'||tur==='verilen'){
+      odemeCikis+=tutar;
+    }else if(tur==='odeme_giris'){
+      odemeGiris+=tutar;
+    }else{
+      alinanMal+=tutar;
+    }
   });
 
-  // Pozitif ise bizim borcumuz, negatif ise bizim alacağımız
   const net=(alinanMal-odemeCikis)-(verilenMal-odemeGiris);
 
   $('ozAlinan').textContent=para(alinanMal);
   $('ozVerilenMal').textContent=para(verilenMal);
+  $('ozPalet').textContent=numFmt(topPalet)+' palet';
+  $('ozBant').textContent=numFmt(topBant)+' metre';
   $('ozOdeme').textContent=para(odemeCikis+odemeGiris);
 
   const lbl=$('ozBakiyeLbl');
@@ -235,17 +269,30 @@ function cariOzetGuncelle(){
   }
 }
 
-function cariHareketEkle(tur){
+function cariHareketEkle(tur, birim=''){
   if(aktifTab==='yatak')return;
-  const h={id:yeniId(),cari_id:aktifTab,tarih:bugun(),tur,aciklama:'',fiyat:0,t:Date.now()};
+  const h={
+    id:yeniId(),
+    cari_id:aktifTab,
+    tarih:bugun(),
+    tur,
+    aciklama:'',
+    miktar: (tur==='palet_kesim'||tur==='bantlama') ? 1 : '',
+    birim: birim || (tur==='palet_kesim'?'palet':tur==='bantlama'?'metre':''),
+    birimFiyat:'',
+    fiyat:0,
+    t:Date.now()
+  };
   hareketler.push(h);
   cariKaydet(h);
   cariCiz();
 }
 
-$('cariYeniAlBtn').onclick=()=>cariHareketEkle('alinan');
-$('cariYeniVerBtn').onclick=()=>cariHareketEkle('verilen_mal');
-$('cariYeniOdeBtn').onclick=()=>cariHareketEkle('odeme_cikis');
+$('cariYeniAlBtn').onclick=()=>cariHareketEkle('alinan','');
+$('cariYeniVerBtn').onclick=()=>cariHareketEkle('verilen_mal','');
+$('cariYeniPaletBtn').onclick=()=>cariHareketEkle('palet_kesim','palet');
+$('cariYeniBantBtn').onclick=()=>cariHareketEkle('bantlama','metre');
+$('cariYeniOdeBtn').onclick=()=>cariHareketEkle('odeme_cikis','');
 
 function cariCiz(){
   const c=cariler.find(x=>x.id===aktifTab);
@@ -255,13 +302,14 @@ function cariCiz(){
   const tbody=$('cariGovde');
   if(!liste.length){
     const tr=el('tr'),td=el('td','Henüz hareket yok. Yukarıdaki butonlardan işlem ekleyebilirsin.');
-    td.colSpan=5;td.style.color='var(--mut)';td.style.padding='16px';
+    td.colSpan=7;td.style.color='var(--mut)';td.style.padding='16px';
     tr.append(td);tbody.replaceChildren(tr);
     cariOzetGuncelle();
     return;
   }
   tbody.replaceChildren(...liste.map(h=>{
     const tr=el('tr');
+    const mevcutTur=h.tur==='verilen'?'odeme_cikis':(h.tur||'alinan');
 
     const tdT=el('td');
     const iT=el('input');iT.type='date';iT.value=h.tarih||'';
@@ -270,24 +318,67 @@ function cariCiz(){
 
     const tdTur=el('td');
     const sel=el('select');
-    const mevcutTur=h.tur==='verilen'?'odeme_cikis':(h.tur||'alinan');
     CARI_TURLER.forEach(([v,lbl])=>{
       const o=el('option',lbl);o.value=v;if(mevcutTur===v)o.selected=true;sel.append(o);
     });
-    sel.onchange=()=>{h.tur=sel.value;cariKaydet(h);cariOzetGuncelle()};
+    sel.onchange=()=>{
+      h.tur=sel.value;
+      if(h.tur==='palet_kesim') h.birim='palet';
+      else if(h.tur==='bantlama') h.birim='metre';
+      cariKaydet(h);cariCiz();
+    };
     tdTur.append(sel);
 
     const tdAc=el('td');
-    const iAc=el('input',undefined,'desc');iAc.type='text';iAc.placeholder='Ürün / malzeme adı, adet vb.';
+    const iAc=el('input',undefined,'desc');iAc.type='text';iAc.placeholder='Ürün / malzeme / renk / detay';
     iAc.value=h.aciklama||'';
     iAc.onchange=()=>{h.aciklama=iAc.value;cariKaydet(h)};
     tdAc.append(iAc);
 
+    const tdM=el('td');
+    const mWrap=el('div');mWrap.style.display='flex';mWrap.style.gap='4px';mWrap.style.justifyContent='center';mWrap.style.alignItems='center';
+    const iM=el('input',undefined,'qty');iM.type='number';iM.step='0.01';iM.min='0';iM.inputMode='decimal';
+    iM.placeholder='Miktar';iM.value=h.miktar??'';
+    const bSpan=el('span', h.birim || (mevcutTur==='palet_kesim'?'palet':mevcutTur==='bantlama'?'m':''));
+    bSpan.style.fontSize='12px';bSpan.style.color='var(--mut)';bSpan.style.minWidth='34px';bSpan.style.textAlign='left';
+    mWrap.append(iM,bSpan);
+    tdM.append(mWrap);
+
+    const tdBF=el('td');
+    const iBF=el('input',undefined,'amt');iBF.type='number';iBF.step='0.01';iBF.min='0';iBF.inputMode='decimal';
+    iBF.placeholder='Birim ₺';iBF.value=h.birimFiyat??'';
+    tdBF.append(iBF);
+
     const tdF=el('td');
     const iF=el('input',undefined,'amt');iF.type='number';iF.step='0.01';iF.min='0';iF.inputMode='decimal';
-    iF.placeholder='0';iF.value=h.fiyat??'';
-    iF.onchange=()=>{h.fiyat=parseFloat(iF.value)||0;cariKaydet(h);cariOzetGuncelle()};
+    iF.placeholder='Toplam ₺';
+    const totVal=hareketTutar(h);
+    iF.value=totVal>0?totVal:'';
     tdF.append(iF);
+
+    const yenidenHesapla=()=>{
+      const m=parseFloat(iM.value)||0;
+      const bf=parseFloat(iBF.value)||0;
+      h.miktar=iM.value===''?'':m;
+      h.birimFiyat=iBF.value===''?'':bf;
+      if(m>0 && bf>0){
+        h.fiyat=Math.round(m*bf*100)/100;
+        iF.value=h.fiyat;
+      }
+      cariKaydet(h);
+      cariOzetGuncelle();
+    };
+    iM.onchange=yenidenHesapla;
+    iBF.onchange=yenidenHesapla;
+    iF.onchange=()=>{
+      h.fiyat=parseFloat(iF.value)||0;
+      if(!(parseFloat(iM.value)>0 && parseFloat(iBF.value)>0)){
+        h.birimFiyat='';
+        iBF.value='';
+      }
+      cariKaydet(h);
+      cariOzetGuncelle();
+    };
 
     const tdSil=el('td');
     const bSil=el('button',cariSilOnay===h.id?'Emin misin?':'Sil');
@@ -303,7 +394,7 @@ function cariCiz(){
     };
     tdSil.append(bSil);
 
-    tr.append(tdT,tdTur,tdAc,tdF,tdSil);
+    tr.append(tdT,tdTur,tdAc,tdM,tdBF,tdF,tdSil);
     return tr;
   }));
   cariOzetGuncelle();
